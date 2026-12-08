@@ -1,0 +1,59 @@
+name: Build NextBell Hackathon Project
+
+on:
+  push:
+    branches: ["main", "hackathon"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-apks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platforms;android-35 platforms;android-36 build-tools;36.0.0'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+      # Optional config hand-off for future Firebase-enabled code. This current
+      # app uses local OCR/local storage and does not need this secret to build.
+      - name: Prepare optional Firebase Android configuration
+        env:
+          NEXTBELL_GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.NEXTBELL_GOOGLE_SERVICES_JSON_BASE64 }}
+        shell: bash
+        run: |
+          if [ -n "${NEXTBELL_GOOGLE_SERVICES_JSON_BASE64:-}" ]; then
+            printf '%s' "$NEXTBELL_GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > "$GITHUB_WORKSPACE/android/app/google-services.json"
+            echo "Optional Google Services configuration prepared."
+          else
+            echo "::notice::Firebase configuration is not required by the current local-only app."
+          fi
+      - name: Test, lint, and build Android debug apps
+        working-directory: android
+        run: gradle --no-daemon :app:testDebugUnitTest :app:lintDebug assembleDebug
+      - name: Upload NextBell student APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: NextBell-student-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - name: Upload NextBell Admin APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: NextBell-admin-debug-apk
+          path: android/admin/build/outputs/apk/debug/admin-debug.apk
+          if-no-files-found: error

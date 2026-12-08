@@ -1,0 +1,64 @@
+plugins {
+    id "com.android.application"
+}
+
+android {
+    namespace "com.nealaringale.nextbell"
+    compileSdk 36
+
+    defaultConfig {
+        applicationId "com.nealaringale.nextbell"
+        minSdk 26
+        targetSdk 36
+
+        def requestedVersionCode = System.getenv("NEXTBELL_VERSION_CODE")
+        def ciRun = System.getenv("GITHUB_RUN_NUMBER")
+        def fallbackVersionCode = ciRun == null ? 6 : 10000 + ciRun.toInteger()
+        def resolvedVersionCode = requestedVersionCode != null && !requestedVersionCode.trim().isEmpty()
+                ? requestedVersionCode.toInteger()
+                : fallbackVersionCode
+        if (resolvedVersionCode < 1) {
+            throw new GradleException("NEXTBELL_VERSION_CODE must be a positive integer.")
+        }
+        versionCode resolvedVersionCode
+
+        def requestedVersionName = System.getenv("NEXTBELL_VERSION_NAME")
+        versionName = requestedVersionName == null || requestedVersionName.trim().isEmpty()
+                ? "0.7.0"
+                : requestedVersionName.trim()
+
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    buildTypes {
+        // This submission repository builds debug APKs only; no Play upload key is configured.
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
+        }
+    }
+
+    testOptions {
+        unitTests.returnDefaultValues = true
+    }
+}
+
+dependencies {
+    // Backward-compatible predictive/system back handling for API 26 through API 36.
+    implementation "androidx.activity:activity:1.13.0"
+
+    // Bundled ML Kit models: OCR is available immediately and runs without network access.
+    implementation "com.google.mlkit:text-recognition:16.0.1"
+    implementation "com.google.mlkit:text-recognition-devanagari:16.0.1"
+
+    testImplementation "junit:junit:4.13.2"
+}
