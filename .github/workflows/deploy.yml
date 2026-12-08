@@ -1,10 +1,7 @@
 name: Deploy NextBell Website
 
 on:
-  push:
-    branches: ["main"]
-  pull_request:
-    branches: ["main"]
+  # Enable manually after configuring GitHub Pages for this submission repository.
   workflow_dispatch:
 
 permissions:
